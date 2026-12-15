@@ -34,7 +34,8 @@ compiling it with GHC, so GHC and the claferwiki package must be available where
 
 ### Dependencies
 
-* [Clafer compiler](https://github.com/gsdlab/clafer/) v0.6.0
+* Java 21+ and `claferc` with presentation protocol version 1, built from the
+  [Java Clafer tools](https://github.com/gsdlab/chocosolver/).
 * [GHC](https://www.haskell.org/downloads) v9.6.7 or v9.12.4
 * [cabal-install](https://hackage.haskell.org/package/cabal-install) >= v3.10.3 (when building with `cabal`)
 * [Git](http://git-scm.com)
@@ -62,6 +63,25 @@ and can be built with either `stack` or `cabal-install`:
   where gitit finds it; start the wiki with `gitit -f gitit.cnf`.
 
 The wiki needs `gitit.cnf`, `static/` and `templates/` from this repository in the directory where gitit runs.
+
+Put `claferc` on `PATH`, or set `CLAFERC` to its executable path. This setting
+is a path, not a shell command; use a launcher script when Java needs extra
+arguments. The plugin calls `claferc --wiki` once per page and reads its versioned
+JSON response. All model blocks compile together, including forward references.
+Gitit still needs GHC, but the Haskell Clafer compiler package is no longer a
+build or runtime dependency, and a sibling compiler checkout is not required.
+
+Page blocks must contain the complete model. The Java presentation interface
+rejects imports without accessing the filesystem or network. A standalone
+`//# FRAGMENT` line is reserved as the boundary between blocks. Compiler model
+errors retain their source locations and page blocks; missing executables,
+invalid responses and timeouts produce visible error messages. Graphviz is
+called only for diagrams requested on the page.
+
+`stack test` runs the compiler adapter checks. Setting `CLAFERC` when running
+the tests also exercises the actual Java compiler, cross-block references,
+error fragments and Graphviz rendering. The Java compiler must include the
+[version 1 presentation interface](https://github.com/gsdlab/chocosolver/blob/release-0-6-1/frontend/PRESENTATION.md).
 
 # Usage
 
