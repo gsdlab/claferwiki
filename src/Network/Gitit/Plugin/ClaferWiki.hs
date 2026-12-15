@@ -30,7 +30,10 @@ module Network.Gitit.Plugin.ClaferWiki (plugin) where
 import Network.Gitit.Interface
 
 import Control.Applicative ((<|>))
-import Control.Monad (unless)
+import Control.Concurrent (forkIO)
+import Control.Concurrent.MVar (MVar, newEmptyMVar, putMVar, takeMVar)
+import Control.Exception (SomeException, evaluate, throwIO, try)
+import Control.Monad (unless, void)
 import Control.Monad.Trans.State (evalState, get, gets, put, State)
 import Data.ByteString.UTF8 (toString)
 import Data.Char (isDigit, isSpace)
@@ -44,7 +47,10 @@ import Data.Text.Lazy.Builder (Builder,  fromString, toLazyText, singleton)
 import Happstack.Server (getHeader)
 import System.Directory (createDirectoryIfMissing, doesFileExist)
 import System.Environment (lookupEnv)
-import System.Process (readProcessWithExitCode)
+import GHC.IO.Exception (IOErrorType (ResourceVanished), IOException (..))
+import System.Exit (ExitCode)
+import System.IO (IOMode (WriteMode), hClose, hGetContents, hPutStr, hSetEncoding, utf8, withFile)
+import System.Process (CreateProcess (..), StdStream (CreatePipe), proc, waitForProcess, withCreateProcess)
 
 import Language.Clafer
 import Language.Clafer.Css as Css (css, header)
@@ -62,7 +68,7 @@ claferWiki pandoc = do
         createDirectoryIfMissing True "static/clafer/"
         createDirectoryIfMissing True "static/css/"
         cssExist <- doesFileExist "static/css/clafer.css"
-        unless cssExist $ writeFile "static/css/clafer.css" css
+        unless cssExist $ writeFileUtf8 "static/css/clafer.css" css
 
     request <- askRequest
     pageName <- getPageName
@@ -86,9 +92,9 @@ claferWiki pandoc = do
         dotCVLGraph = maybe "" outputCode $ extractCompilerResult allCompilationResults CVLGraph
 
     -- render the graphs to SVG using dot
-    (_, svgGraphWithoutRefs, _) <- liftIO $ readProcessWithExitCode "dot" [ "-Tsvg" ] dotGraph
-    (_, svgGraphWithRefs, _) <- liftIO $ readProcessWithExitCode "dot" [ "-Tsvg" ] $ changeTransparentToLightGray dotGraph
-    (_, svgCVLGraph, _) <- liftIO $ readProcessWithExitCode "dot" [ "-Tsvg" ] dotCVLGraph
+    (_, svgGraphWithoutRefs, _) <- liftIO $ readProcessUtf8 "dot" [ "-Tsvg" ] dotGraph
+    (_, svgGraphWithRefs, _) <- liftIO $ readProcessUtf8 "dot" [ "-Tsvg" ] $ changeTransparentToLightGray dotGraph
+    (_, svgCVLGraph, _) <- liftIO $ readProcessUtf8 "dot" [ "-Tsvg" ] dotCVLGraph
 
     -- using the WikiEnv as state, replace clafer code blocks with appropriate results:
     -- html rendering of clafer code, graph rendering, download links, ide, configurator, and visualizer buttons
@@ -109,9 +115,9 @@ claferWiki pandoc = do
         newPandoc = evalState (bottomUpM replaceClaferWikiBlocks pandoc) initialWikiEnv
 
     -- save original model
-    liftIO $ writeFile ("static/clafer/" ++ pageName ++ ".cfr") completeModel
+    liftIO $ writeFileUtf8 ("static/clafer/" ++ pageName ++ ".cfr") completeModel
     -- save html version
-    liftIO $ writeFile ("static/clafer/" ++ pageName ++ ".html") $ selfContained htmlCode
+    liftIO $ writeFileUtf8 ("static/clafer/" ++ pageName ++ ".html") $ selfContained htmlCode
 
     return newPandoc
     where
@@ -417,3 +423,45 @@ changeTransparentToLightGray = replace "color=transparent" "color=lightgray"
 -- | Replaces every occurrence of the first string with the second.
 replace :: String -> String -> String -> String
 replace old new = intercalate new . splitOn old
+
+-- | Writes a text to a file in UTF-8, whatever the locale of the wiki: under @LANG=C@, GHC's
+--   default encoding is ASCII, which cannot write a model with @zażółć@ in it.
+writeFileUtf8 :: FilePath -> String -> IO ()
+writeFileUtf8 path text = withFile path WriteMode $ \h -> do
+    hSetEncoding h utf8
+    hPutStr h text
+
+-- | Like 'System.Process.readProcessWithExitCode', with UTF-8 on the pipes whatever the locale:
+--   dot reads and writes UTF-8, and the graphs have the names and the text of the model.
+readProcessUtf8 :: FilePath -> [String] -> String -> IO (ExitCode, String, String)
+readProcessUtf8 cmd args input =
+    withCreateProcess (proc cmd args){ std_in = CreatePipe, std_out = CreatePipe, std_err = CreatePipe } run
+  where
+    run (Just inh) (Just outh) (Just errh) ph = do
+        mapM_ (`hSetEncoding` utf8) [inh, outh, errh]
+        out <- hGetContents outh
+        err <- hGetContents errh
+        -- read both streams while writing the input, so that a full pipe cannot block the tool
+        outDone <- readAll out
+        errDone <- readAll err
+        unless (null input) $ ignoreClosedPipe $ hPutStr inh input
+        ignoreClosedPipe $ hClose inh
+        -- an output that is not UTF-8 fails here, not in the reading thread; withCreateProcess
+        -- then closes the pipes and stops the tool
+        takeMVar outDone >>= either throwIO return
+        takeMVar errDone >>= either throwIO return
+        code <- waitForProcess ph
+        return (code, out, err)
+    run _ _ _ _ = error "[bug] readProcessUtf8: no pipes"
+    readAll :: String -> IO (MVar (Either SomeException ()))
+    readAll str = do
+        done <- newEmptyMVar
+        _ <- forkIO $ try (void $ evaluate (length str)) >>= putMVar done
+        return done
+    -- a tool that exits without reading all its input
+    ignoreClosedPipe action = do
+        r <- try action
+        case r of
+            Left e | ioe_type e == ResourceVanished -> return ()
+                   | otherwise -> throwIO e
+            Right () -> return ()
