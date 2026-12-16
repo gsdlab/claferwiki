@@ -1,3 +1,7 @@
+* claferwiki Version 0.6.1, unreleased
+
+* Pages with Unicode in their Clafer code render also when the wiki's locale is not UTF-8, e.g., under `LANG=C` (gsdlab/clafer#130): the pipes to `dot` and the saved `.cfr` and `.html` files are UTF-8. Before, a clafer named `café` stopped the page with an internal server error (`cannot encode character '\233'`). Checked with a local gitit under `LANG=C` and a page with `café` and `"zażółć 😀"`: both graphs and both files have the text.
+
 * claferwiki Version 0.6.0, Nov 29, 2026
 
 Minor release with Clafer 0.6.0.
