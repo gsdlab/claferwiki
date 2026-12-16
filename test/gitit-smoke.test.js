@@ -17,9 +17,13 @@ function markup(parts) {
       .map(mode => '\n```{.clafer .' + mode + '}\n```\n').join('');
 }
 async function executable(name) {
-  for (const directory of process.env.PATH.split(path.delimiter)) {
+  for (const directory of (process.env.PATH || '').split(path.delimiter)) {
+    if (!directory) continue;
     const file = path.join(directory, name);
-    try { await fs.access(file, fs.constants.X_OK); return path.resolve(file); } catch {}
+    try {
+      await fs.access(file, fs.constants.X_OK);
+      if ((await fs.stat(file)).isFile()) return path.resolve(file);
+    } catch {}
   }
   throw new Error('Required executable missing: ' + name);
 }
@@ -82,8 +86,10 @@ async function fixture() {
   const port = listener.address().port; await new Promise(resolve => listener.close(resolve));
   let config = await fs.readFile(path.join(root, 'gitit.cnf'), 'utf8');
   config = config.replace(/^port:.*$/m, 'port: ' + port).replace(/^front-page:.*$/m, 'front-page: Plain')
-    .replace(/^math:.*$/m, 'math: raw').replace(/^address:.*$/m, 'address: 127.0.0.1');
-  config += '\naddress: 127.0.0.1\n';
+    .replace(/^math:.*$/m, 'math: raw');
+  config = /^#?\s*address:/m.test(config)
+    ? config.replace(/^#?\s*address:.*$/m, 'address: 127.0.0.1')
+    : 'address: 127.0.0.1\n' + config;
   await fs.writeFile(path.join(work, 'gitit.cnf'), config);
   const child = spawn(gitit, ['-f', 'gitit.cnf'], { cwd: work, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = ''; let spawnError;
@@ -91,9 +97,11 @@ async function fixture() {
   child.stdout.on('data', data => { log += data; }); child.stderr.on('data', data => { log += data; });
   const base = 'http://127.0.0.1:' + port;
   const close = async () => {
-    try { process.kill(-child.pid, 'SIGTERM'); } catch (error) { if (error.code !== 'ESRCH') throw error; }
-    await Promise.race([new Promise(resolve => child.once('close', resolve)), delay(2000)]);
-    try { process.kill(-child.pid, 'SIGKILL'); } catch (error) { if (error.code !== 'ESRCH') throw error; }
+    if (child.exitCode === null && child.signalCode === null) {
+      try { process.kill(-child.pid, 'SIGTERM'); } catch (error) { if (error.code !== 'ESRCH') throw error; }
+      await Promise.race([new Promise(resolve => child.once('close', resolve)), delay(2000)]);
+      try { process.kill(-child.pid, 'SIGKILL'); } catch (error) { if (error.code !== 'ESRCH') throw error; }
+    }
     await fs.writeFile(path.join(output, 'server.log'), log);
     const serverLog = await fs.readFile(path.join(work, 'gitit.log'), 'utf8').catch(() => '');
     await fs.writeFile(path.join(output, 'gitit.log'), serverLog);

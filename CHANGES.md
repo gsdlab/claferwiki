@@ -2,7 +2,6 @@
 
 * Add real Gitit and Chromium smoke coverage with Java compilation and a tested trap for any Haskell Clafer invocation. Cover cross-block links, UTF-8 downloads, diagrams and reference toggles, web-tool links, edited/invalid pages and recovery from compiler or Graphviz failures.
 * Preserve explicit UTF-8 file writes when integrating the Java wiki adapter.
-
 * Pages with Unicode in their Clafer code render also when the wiki's locale is not UTF-8, e.g., under `LANG=C` (gsdlab/clafer#130): the pipes to `dot` and the saved `.cfr` and `.html` files are UTF-8. Before, a clafer named `café` stopped the page with an internal server error (`cannot encode character '\233'`). Checked with a local gitit under `LANG=C` and a page with `café` and `"zażółć 😀"`: both graphs and both files have the text.
 
 * claferwiki Version 0.6.0, Nov 29, 2026

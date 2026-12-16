@@ -8,17 +8,24 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: gitit-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   gitit-java-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: gsdlab/chocosolver
           ref: 7cd673f4f20468950efd35498ecd9cc1485bf004
           path: java-tools
+          persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
