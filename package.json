@@ -1,0 +1,7 @@
+{
+  "name": "claferwiki-smoke",
+  "version": "0.6.1",
+  "private": true,
+  "scripts": { "test:smoke": "node --test test/gitit-smoke.test.js" },
+  "devDependencies": { "playwright": "1.66.0" }
+}

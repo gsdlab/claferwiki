@@ -91,7 +91,11 @@ main = do
             unicode <- compileFragments ["// résumé\na -> string = \"café\""]
             assert "UTF-8 is independent of the server locale" $ renderedOk unicode
                 && "résumé" `isInfixOf` renderedDocument unicode
-            unsupported <- compileFragments ["// λ 😀\nA"]
-            assert "non-Latin-1 diagnostics preserve Unicode source" $ not (renderedOk unsupported)
-                && "λ 😀" `isInfixOf` renderedDocument unsupported
+            unicodeComment <- compileFragments ["// λ 😀\nA"]
+            assert "Unicode comments compile and preserve their source" $ renderedOk unicodeComment
+                && "λ 😀" `isInfixOf` renderedDocument unicodeComment
+            unicodeError <- compileFragments ["// λ 😀\nA : Missing"]
+            assert "native diagnostics preserve Unicode source" $ not (renderedOk unicodeError)
+                && "λ 😀" `isInfixOf` renderedDocument unicodeError
+                && "Missing" `isInfixOf` renderedDocument unicodeError
             putStrLn "Adapter and Java integration checks passed."
