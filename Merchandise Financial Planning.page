@@ -16,13 +16,13 @@ MFP systems have the concept of workflows or workbooks which they use to manage 
 abstract MFPsystem
 	2..3 hierarchies
 		calendar -> CalendarHierarchy
-		product -> ProductHierarchy
+		producth -> ProductHierarchy
 		location -> LocationHierarchy
 	hasTheFollowingWorkflows -> workflow+
 //***************** Concrete Clafers *****************
 Oracle: MFPsystem
 	[ calendar = Cal2012 ]
-	[ product = Menswear]
+	[ producth = Menswear]
 	[ hasTheFollowingWorkflows = PreSeasonTargetSettingWorkflow ]
 	[ PreSeasonTargetSettingWorkflow, InSeasonTargetSettingWorkflow]
 ```
