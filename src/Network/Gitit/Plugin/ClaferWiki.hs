@@ -43,6 +43,7 @@ import Data.Text.Lazy.Builder (Builder,  fromString, toLazyText, singleton)
 import Happstack.Server (getHeader)
 import System.Directory (createDirectoryIfMissing, doesFileExist)
 import System.Environment (lookupEnv)
+import System.IO (IOMode (WriteMode), hPutStr, hSetEncoding, utf8, withFile)
 
 import Network.Gitit.Plugin.ClaferWiki.Compiler
 
@@ -61,7 +62,7 @@ claferWiki pandoc
         createDirectoryIfMissing True "static/clafer/"
         createDirectoryIfMissing True "static/css/"
         cssExist <- doesFileExist "static/css/clafer.css"
-        unless cssExist $ when (not $ null $ renderedCss rendered) $ writeFile "static/css/clafer.css" $ renderedCss rendered
+        unless cssExist $ when (not $ null $ renderedCss rendered) $ writeFileUtf8 "static/css/clafer.css" $ renderedCss rendered
 
     request <- askRequest
     pageName <- getPageName
@@ -100,9 +101,9 @@ claferWiki pandoc
         newPandoc = evalState (bottomUpM replaceClaferWikiBlocks pandoc) initialWikiEnv
 
     -- save original model
-    liftIO $ writeFile ("static/clafer/" ++ pageName ++ ".cfr") completeModel
+    liftIO $ writeFileUtf8 ("static/clafer/" ++ pageName ++ ".cfr") completeModel
     -- save html version
-    liftIO $ writeFile ("static/clafer/" ++ pageName ++ ".html") $ renderedDocument rendered
+    liftIO $ writeFileUtf8 ("static/clafer/" ++ pageName ++ ".html") $ renderedDocument rendered
 
     return newPandoc
     where
@@ -362,3 +363,10 @@ changeTransparentToLightGray = replace "color=transparent" "color=lightgray"
 -- | Replaces every occurrence of the first string with the second.
 replace :: String -> String -> String -> String
 replace old new = intercalate new . splitOn old
+
+-- | Writes a text to a file in UTF-8, whatever the locale of the wiki: under @LANG=C@, GHC's
+--   default encoding is ASCII, which cannot write a model with @zażółć@ in it.
+writeFileUtf8 :: FilePath -> String -> IO ()
+writeFileUtf8 path text = withFile path WriteMode $ \h -> do
+    hSetEncoding h utf8
+    hPutStr h text
