@@ -38,3 +38,6 @@ Desktop.ini
 
 ## Sublime Text 2
 *.sublime*
+
+node_modules/
+test-results/

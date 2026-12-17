@@ -156,3 +156,12 @@ ProxyPass /modelwiki/ http://127.0.0.1:8091/
 
 * Visit [language's website](http://clafer.org).
 * Report issues to [issue tracker](https://github.com/gsdlab/claferwiki/issues)
+
+
+### Full Gitit smoke coverage
+
+The smoke suite starts a real Gitit server with the installed ClaferWiki plugin, an isolated Git repository, the Java compiler and Graphviz. Chromium checks page rendering and navigation, diagrams and reference toggles, source/HTML downloads, web-tool links, and recovery after edited models or tool failures. Gitit runs under the C locale to check UTF-8 independently of the host locale.
+
+Build the plugin and Gitit with `stack build --test --no-run-tests gitit claferwiki`. Install Node 24+, Java 21+ and Graphviz, then run `npm ci` and `npx playwright install --with-deps chromium`. Set `CLAFER_TOOLS` to a Java tools bundle and run `stack exec -- npm run test:smoke`. The bundle's `claferc.jar` is used unchanged; any attempted Haskell Clafer invocation fails the smoke. GHC remains necessary for Gitit and plugin loading.
+
+CI builds a pinned Java compiler and the host from the project's Stack snapshot. Browser traces, screenshots and server logs are retained. The smoke accepts an externally built bundle so the combined release acceptance workflow can test the same compiler as every other consumer. Legacy claferIG and deployment-specific reverse proxies remain outside this check.

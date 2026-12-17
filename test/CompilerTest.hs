@@ -31,15 +31,18 @@ withCompiler path action = bracket (lookupEnv "CLAFERC") restore $ \_ -> do
     restore (Just original) = setEnv "CLAFERC" original
 
 -- Fake subprocesses exercise transport errors independently of Java.
-withScript :: String -> IO a -> IO a
-withScript script action = do
+withRawScript :: String -> IO a -> IO a
+withRawScript script action = do
     directory <- getTemporaryDirectory
     (path, handle) <- openTempFile directory "claferwiki-compiler-test"
-    hPutStr handle $ "#!/bin/sh\ncat >/dev/null\n" ++ script
+    hPutStr handle $ "#!/bin/sh\n" ++ script
     hClose handle
     permissions <- getPermissions path
     setPermissions path permissions { executable = True }
     withCompiler path action `finally` removeFile path
+
+withScript :: String -> IO a -> IO a
+withScript script = withRawScript ("cat >/dev/null\n" ++ script)
 
 main :: IO ()
 main = do
@@ -66,6 +69,14 @@ main = do
         result <- compileFragments ["A", "B"]
         assert "missing compiler has visible errors in all blocks" $ not (renderedOk result)
             && all ("Cannot run" `isInfixOf`) (renderedFragments result)
+    withRawScript "echo early-stderr-failure >&2\nexit 2\n" $ do
+        result <- compileFragments [replicate 150000 'a']
+        assert "early exit preserves stderr instead of broken pipe" $ not (renderedOk result)
+            && all ("early-stderr-failure" `isInfixOf`) (renderedFragments result)
+    withCompiler "" $ do
+        result <- compileFragments ["A"]
+        assert "empty CLAFERC falls back to claferc" $
+            not ("Cannot run :" `isInfixOf` concat (renderedFragments result))
     graph <- renderDot ""
     assert "no graph for invalid model" $ null graph
 
@@ -91,7 +102,11 @@ main = do
             unicode <- compileFragments ["// résumé\na -> string = \"café\""]
             assert "UTF-8 is independent of the server locale" $ renderedOk unicode
                 && "résumé" `isInfixOf` renderedDocument unicode
-            wide <- compileFragments ["// λ 😀\nA"]
-            assert "non-Latin-1 comments compile and keep their text" $ renderedOk wide
-                && "λ 😀" `isInfixOf` renderedDocument wide
+            unicodeComment <- compileFragments ["// λ 😀\nA"]
+            assert "Unicode comments compile and preserve their source" $ renderedOk unicodeComment
+                && "λ 😀" `isInfixOf` renderedDocument unicodeComment
+            unicodeError <- compileFragments ["// λ 😀\nA : Missing"]
+            assert "native diagnostics preserve Unicode source" $ not (renderedOk unicodeError)
+                && "λ 😀" `isInfixOf` renderedDocument unicodeError
+                && "Missing" `isInfixOf` renderedDocument unicodeError
             putStrLn "Adapter and Java integration checks passed."
