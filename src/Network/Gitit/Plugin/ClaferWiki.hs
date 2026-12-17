@@ -30,31 +30,22 @@ module Network.Gitit.Plugin.ClaferWiki (plugin) where
 import Network.Gitit.Interface
 
 import Control.Applicative ((<|>))
-import Control.Concurrent (forkIO)
-import Control.Concurrent.MVar (MVar, newEmptyMVar, putMVar, takeMVar)
-import Control.Exception (SomeException, evaluate, throwIO, try)
-import Control.Monad (unless, void)
+import Control.Monad (unless, when)
 import Control.Monad.Trans.State (evalState, get, gets, put, State)
 import Data.ByteString.UTF8 (toString)
 import Data.Char (isDigit, isSpace)
-import Data.List (dropWhileEnd, intercalate, isPrefixOf, isSuffixOf, nub, tails)
-import Data.List.Split (splitOn)
-import qualified Data.Map as Map
+import Data.List (dropWhileEnd, intercalate, isPrefixOf, isSuffixOf, tails)
 import Data.Maybe (fromMaybe)
+import Data.List.Split (splitOn)
 import qualified Data.Text as T
 import Data.Text.Lazy (toStrict)
 import Data.Text.Lazy.Builder (Builder,  fromString, toLazyText, singleton)
 import Happstack.Server (getHeader)
 import System.Directory (createDirectoryIfMissing, doesFileExist)
 import System.Environment (lookupEnv)
-import GHC.IO.Exception (IOErrorType (ResourceVanished), IOException (..))
-import System.Exit (ExitCode)
-import System.IO (IOMode (WriteMode), hClose, hGetContents, hPutStr, hSetEncoding, utf8, withFile)
-import System.Process (CreateProcess (..), StdStream (CreatePipe), proc, waitForProcess, withCreateProcess)
+import System.IO (IOMode (WriteMode), hPutStr, hSetEncoding, utf8, withFile)
 
-import Language.Clafer
-import Language.Clafer.Css as Css (css, header)
-import Language.Clafer.Generator.Html (highlightErrors)
+import Network.Gitit.Plugin.ClaferWiki.Compiler
 
 -- | claferWiki collects Clafer code from .clafer code blocks, renders as HTML and graph,
 --   and replaces the original blocks with RawBlocks containing the results
@@ -62,13 +53,16 @@ plugin :: Plugin
 plugin = mkPageTransformM claferWiki
 
 claferWiki :: Pandoc -> PluginM Pandoc
-claferWiki pandoc = do
+claferWiki pandoc
+  | null fragments = return pandoc
+  | otherwise = do
+    rendered <- liftIO $ compileFragments fragments
     -- make sure the directories and clafer.css exist
     liftIO $ do
         createDirectoryIfMissing True "static/clafer/"
         createDirectoryIfMissing True "static/css/"
         cssExist <- doesFileExist "static/css/clafer.css"
-        unless cssExist $ writeFileUtf8 "static/css/clafer.css" css
+        unless cssExist $ when (not $ null $ renderedCss rendered) $ writeFileUtf8 "static/css/clafer.css" $ renderedCss rendered
 
     request <- askRequest
     pageName <- getPageName
@@ -78,23 +72,15 @@ claferWiki pandoc = do
 
     let
         address = wikiAddress (show $ portNumber config) request
-        -- produce the required outputs in a single compilation
-        allCompilationResults = compileFragments fragments claferModes
+        htmlCodeFragments = renderedFragments rendered
+        stats = renderedStatistics rendered
+        dotGraph = renderedGraph rendered
+        dotCVLGraph = renderedCVLGraph rendered
 
-        htmlCode = extractOutput allCompilationResults Html
-        htmlCodeFragments :: [String]
-        htmlCodeFragments = splitOn "\n<!-- # FRAGMENT /-->\n" htmlCode
-
-        stats = maybe "No model." statistics $ extractCompilerResult allCompilationResults Html
-
-        dotGraph = maybe "" outputCode $ extractCompilerResult allCompilationResults Graph
-
-        dotCVLGraph = maybe "" outputCode $ extractCompilerResult allCompilationResults CVLGraph
-
-    -- render the graphs to SVG using dot
-    (_, svgGraphWithoutRefs, _) <- liftIO $ readProcessUtf8 "dot" [ "-Tsvg" ] dotGraph
-    (_, svgGraphWithRefs, _) <- liftIO $ readProcessUtf8 "dot" [ "-Tsvg" ] $ changeTransparentToLightGray dotGraph
-    (_, svgCVLGraph, _) <- liftIO $ readProcessUtf8 "dot" [ "-Tsvg" ] dotCVLGraph
+    -- Only requested diagrams are rendered; compilation errors have no DOT.
+    svgGraphWithoutRefs <- liftIO $ renderDot $ if needsGraph then dotGraph else ""
+    svgGraphWithRefs <- liftIO $ renderDot $ if needsGraph then changeTransparentToLightGray dotGraph else ""
+    svgCVLGraph <- liftIO $ renderDot $ if needsCVLGraph then dotCVLGraph else ""
 
     -- using the WikiEnv as state, replace clafer code blocks with appropriate results:
     -- html rendering of clafer code, graph rendering, download links, ide, configurator, and visualizer buttons
@@ -117,7 +103,7 @@ claferWiki pandoc = do
     -- save original model
     liftIO $ writeFileUtf8 ("static/clafer/" ++ pageName ++ ".cfr") completeModel
     -- save html version
-    liftIO $ writeFileUtf8 ("static/clafer/" ++ pageName ++ ".html") $ selfContained htmlCode
+    liftIO $ writeFileUtf8 ("static/clafer/" ++ pageName ++ ".html") $ renderedDocument rendered
 
     return newPandoc
     where
@@ -125,50 +111,19 @@ claferWiki pandoc = do
         fragments :: [String]
         fragments = queryWith extractFragment pandoc
 
-        -- collects compiler modes depending on the kinds of blocks on the page
-        claferModes :: [ ClaferMode ]
-        claferModes = nub $ queryWith addMode pandoc
+        needsGraph = or $ queryWith (hasMode ["graph", "summary"]) pandoc
+        needsCVLGraph = or $ queryWith (hasMode ["cvlGraph", "cvlgraph"]) pandoc
 
-        fragmentedModel :: String
-        fragmentedModel = intercalate "//# FRAGMENT\n" fragments
+        hasMode :: [T.Text] -> Block -> [Bool]
+        hasMode modes (CodeBlock (_, ["clafer", mode], _) _) = [mode `elem` modes]
+        hasMode _ _ = []
 
         completeModel :: String
         completeModel = intercalate "\n" fragments
 
         extractFragment :: Block -> [String]
         extractFragment (CodeBlock (_, [ "clafer" ], _) code) = [ T.unpack code ++ "\n" ]
-        extractFragment _                                     = []
-
-        addMode :: Block -> [ClaferMode]
-        addMode (CodeBlock (_, [ "clafer" ], _) _)              = [Html]
-        addMode (CodeBlock (_, [ "clafer", "graph" ], _) _)     = [Graph]
-        addMode (CodeBlock (_, [ "clafer", "summary" ], _) _)   = [Graph]
-        addMode (CodeBlock (_, [ "clafer", "cvlGraph" ], _) _)  = [CVLGraph]
-        addMode (CodeBlock (_, [ "clafer", "cvlgraph" ], _) _)  = [CVLGraph]
-        addMode _                                               = []
-
-        extractCompilerResult :: Either [ClaferErr] (Map.Map ClaferMode CompilerResult) -> ClaferMode -> Maybe CompilerResult
-        extractCompilerResult result mode' = either (const Nothing) (Map.lookup mode') result
-
-        extractOutput :: Either [ClaferErr] (Map.Map ClaferMode CompilerResult) -> ClaferMode -> String
-        extractOutput (Right compilerResultMap) mode' =
-            case Map.lookup mode' compilerResultMap of
-                Just CompilerResult{ outputCode } -> outputCode
-                Just NoCompilerResult{ reason } -> "Error: No " ++ show mode' ++ " output. Reason:" ++ reason
-                Nothing -> "Error: No " ++ show claferMode ++ " output."
-        extractOutput (Left err) _ = highlightErrors fragmentedModel err
-
-        selfContained :: String -> String
-        selfContained htmlCode =
-            concat [
-                Css.header,
-                "<style>",
-                Css.css,
-                "</style>",
-                "</head>\n<body>\n",
-                htmlCode,
-                "</body>\n</html>"
-            ]
+        extractFragment _ = []
 
 -- | Environment (state) for rewriting the page
 data WikiEnv = WikiEnv {
@@ -300,21 +255,6 @@ renderSummary    fileName  stats     svgGraphWithoutRefs svgGraphWithRefs graphN
     renderStats stats <>
     renderLinks fileName
 
-compileFragments :: [String] -> [ClaferMode] -> Either [ClaferErr] (Map.Map ClaferMode CompilerResult)
-compileFragments    fragments   claferModes   =
-    -- compile all clafer code
-    runClafer defaultClaferArgs{
-                mode=claferModes,
-                keep_unused=True,
-                add_comments=True,
-                show_references=False } $
-        do
-            mapM_ addModuleFragment fragments
-            parse
-            iModule <- desugar Nothing
-            compile iModule
-            generate
-
 renderAnalyzeWithClaferMooViz :: String -> String -> String -> Block
 renderAnalyzeWithClaferMooViz fileName toolURL' wikiURL =
     mkHtmlBlock
@@ -430,38 +370,3 @@ writeFileUtf8 :: FilePath -> String -> IO ()
 writeFileUtf8 path text = withFile path WriteMode $ \h -> do
     hSetEncoding h utf8
     hPutStr h text
-
--- | Like 'System.Process.readProcessWithExitCode', with UTF-8 on the pipes whatever the locale:
---   dot reads and writes UTF-8, and the graphs have the names and the text of the model.
-readProcessUtf8 :: FilePath -> [String] -> String -> IO (ExitCode, String, String)
-readProcessUtf8 cmd args input =
-    withCreateProcess (proc cmd args){ std_in = CreatePipe, std_out = CreatePipe, std_err = CreatePipe } run
-  where
-    run (Just inh) (Just outh) (Just errh) ph = do
-        mapM_ (`hSetEncoding` utf8) [inh, outh, errh]
-        out <- hGetContents outh
-        err <- hGetContents errh
-        -- read both streams while writing the input, so that a full pipe cannot block the tool
-        outDone <- readAll out
-        errDone <- readAll err
-        unless (null input) $ ignoreClosedPipe $ hPutStr inh input
-        ignoreClosedPipe $ hClose inh
-        -- an output that is not UTF-8 fails here, not in the reading thread; withCreateProcess
-        -- then closes the pipes and stops the tool
-        takeMVar outDone >>= either throwIO return
-        takeMVar errDone >>= either throwIO return
-        code <- waitForProcess ph
-        return (code, out, err)
-    run _ _ _ _ = error "[bug] readProcessUtf8: no pipes"
-    readAll :: String -> IO (MVar (Either SomeException ()))
-    readAll str = do
-        done <- newEmptyMVar
-        _ <- forkIO $ try (void $ evaluate (length str)) >>= putMVar done
-        return done
-    -- a tool that exits without reading all its input
-    ignoreClosedPipe action = do
-        r <- try action
-        case r of
-            Left e | ioe_type e == ResourceVanished -> return ()
-                   | otherwise -> throwIO e
-            Right () -> return ()

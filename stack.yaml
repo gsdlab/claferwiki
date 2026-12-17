@@ -13,7 +13,6 @@ flags:
     pkg-config: false
 
 packages:
-- '../clafer'
 - '.'
 
 # GHC compiles the modules of a package on 8 threads, which takes a third less time than one
