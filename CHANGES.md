@@ -1,5 +1,7 @@
 * claferwiki Version 0.6.1, unreleased
 
+* Model blocks show their escapes, `[alloy| ... |]` and `[choco| ... |]`, as written (gsdlab/claferwiki#15): `claferc --wiki` gives them as `<pre class="escape">`, which the new `.escape` rule of `static/css/clafer.css` styles. A wiki keeps its own `static/css/clafer.css` when it exists, so a deployed wiki needs the rule copied in.
+
 * The wiki compiles models with the Java compiler, `claferc --wiki`, instead of the Haskell `clafer` library, which is no longer a build or runtime dependency. Put `claferc` on `PATH` or set `CLAFERC` to its path. All model blocks on a page compile together, errors stay attached to their blocks, and Graphviz runs only for the diagrams a page asks for. With `CLAFERC` set, `stack test` also checks the actual compiler.
 
 * Add real Gitit and Chromium smoke coverage with Java compilation and a tested trap for any Haskell Clafer invocation. Cover cross-block links, UTF-8 downloads, diagrams and reference toggles, web-tool links, edited/invalid pages and recovery from compiler or Graphviz failures.

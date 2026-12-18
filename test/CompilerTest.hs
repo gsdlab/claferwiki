@@ -79,6 +79,9 @@ main = do
             not ("Cannot run :" `isInfixOf` concat (renderedFragments result))
     graph <- renderDot ""
     assert "no graph for invalid model" $ null graph
+    -- the wiki's own clafer.css, which it keeps when it exists, styles the escapes (gsdlab/claferwiki#15)
+    css <- readFile "static/css/clafer.css"
+    assert "clafer.css styles the escapes" $ ".escape {" `isInfixOf` css
 
     -- Set CLAFERC to the Java launcher to include actual compiler integration.
     java <- lookupEnv "CLAFERC"
@@ -99,6 +102,10 @@ main = do
                 && length (renderedFragments broken) == 3
                 && "class=\"error\"" `isInfixOf` (renderedFragments broken !! 1)
             assert "Java invalid models have no graph" $ null $ renderedGraph broken
+            escapes <- compileFragments ["A\n[alloy|\nfact { some r_A }\n|]", "[choco|// x|]"]
+            assert "Java shows the escapes of the blocks as written" $ renderedOk escapes
+                && "<pre class=\"escape\">[alloy|\nfact { some r_A }\n|]</pre>" `isInfixOf` (renderedFragments escapes !! 0)
+                && "<pre class=\"escape\">[choco|// x|]</pre>" `isInfixOf` (renderedFragments escapes !! 1)
             unicode <- compileFragments ["// résumé\na -> string = \"café\""]
             assert "UTF-8 is independent of the server locale" $ renderedOk unicode
                 && "résumé" `isInfixOf` renderedDocument unicode
