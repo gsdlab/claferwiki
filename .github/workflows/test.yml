@@ -1,0 +1,46 @@
+# Builds Gitit and the wiki plugin and runs the compiler adapter checks, which need no compiler.
+# The adapter checks with the Java compiler (CLAFERC) and the real Gitit and browser smoke test
+# run in the integration CI of the clafer-tools repository, which tests the projects together
+# at the revisions its submodule pointers name.
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: haskell-actions/setup@7df09b5e8afdca4dc80ca56388e5f37089fb0701 # v2
+        with:
+          ghc-version: '9.12.4'
+          enable-stack: true
+          stack-version: '3.11.1'
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.stack
+            .stack-work
+          key: gitit-${{ runner.os }}-${{ hashFiles('stack.yaml', 'claferwiki.cabal') }}
+          restore-keys: gitit-${{ runner.os }}-
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgmp-dev zlib1g-dev
+      - name: Build Gitit and the wiki plugin
+        run: stack --system-ghc build --test --no-run-tests gitit claferwiki
+      - name: Compiler adapter checks
+        run: stack --system-ghc test claferwiki
