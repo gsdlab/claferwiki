@@ -1,6 +1,6 @@
 # Claferwiki
 
-##### v0.6.0
+##### v0.6.1
 
 **Claferwiki** is a wiki system integrated with [Clafer compiler](https://github.com/gsdlab/clafer). [Clafer](http://clafer.org) is a lightweight yet powerful structural modeling language. Claferwiki allows for embedding Clafer model fragments in wiki pages and provides model authoring support including code highlighting, parse and semantic error reporting, hyperlinking from identifier use to its definition, and graphical view rendering.
 
@@ -34,7 +34,8 @@ compiling it with GHC, so GHC and the claferwiki package must be available where
 
 ### Dependencies
 
-* [Clafer compiler](https://github.com/gsdlab/clafer/) v0.6.0
+* Java 21+ and `claferc` with presentation protocol version 1, built from the
+  [Java Clafer tools](https://github.com/gsdlab/chocosolver/).
 * [GHC](https://www.haskell.org/downloads) v9.6.7 or v9.12.4
 * [cabal-install](https://hackage.haskell.org/package/cabal-install) >= v3.10.3 (when building with `cabal`)
 * [Git](http://git-scm.com)
@@ -62,6 +63,25 @@ and can be built with either `stack` or `cabal-install`:
   where gitit finds it; start the wiki with `gitit -f gitit.cnf`.
 
 The wiki needs `gitit.cnf`, `static/` and `templates/` from this repository in the directory where gitit runs.
+
+Put `claferc` on `PATH`, or set `CLAFERC` to its executable path. This setting
+is a path, not a shell command; use a launcher script when Java needs extra
+arguments. The plugin calls `claferc --wiki` once per page and reads its versioned
+JSON response. All model blocks compile together, including forward references.
+Gitit still needs GHC, but the Haskell Clafer compiler package is no longer a
+build or runtime dependency, and a sibling compiler checkout is not required.
+
+Page blocks must contain the complete model. The Java presentation interface
+rejects imports without accessing the filesystem or network. A standalone
+`//# FRAGMENT` line is reserved as the boundary between blocks. Compiler model
+errors retain their source locations and page blocks; missing executables,
+invalid responses and timeouts produce visible error messages. Graphviz is
+called only for diagrams requested on the page.
+
+`stack test` runs the compiler adapter checks. Setting `CLAFERC` when running
+the tests also exercises the actual Java compiler, cross-block references,
+error fragments and Graphviz rendering. The Java compiler must include the
+[version 1 presentation interface](https://github.com/gsdlab/chocosolver/blob/master/frontend/PRESENTATION.md).
 
 # Usage
 
@@ -136,3 +156,12 @@ ProxyPass /modelwiki/ http://127.0.0.1:8091/
 
 * Visit [language's website](http://clafer.org).
 * Report issues to [issue tracker](https://github.com/gsdlab/claferwiki/issues)
+
+
+### Full Gitit smoke coverage
+
+The smoke suite starts a real Gitit server with the installed ClaferWiki plugin, an isolated Git repository, the Java compiler and Graphviz. Chromium checks page rendering and navigation, diagrams and reference toggles, source/HTML downloads, web-tool links, and recovery after edited models or tool failures. Gitit runs under the C locale to check UTF-8 independently of the host locale.
+
+Build the plugin and Gitit with `stack build --test --no-run-tests gitit claferwiki`. Install Node 24+, Java 21+ and Graphviz, then run `npm ci` and `npx playwright install --with-deps chromium`. Set `CLAFER_TOOLS` to a Java tools bundle and run `stack exec -- npm run test:smoke`. The bundle's `claferc.jar` is used unchanged; any attempted Haskell Clafer invocation fails the smoke. GHC remains necessary for Gitit and plugin loading.
+
+CI builds Gitit and the plugin from the project's Stack snapshot and runs the compiler adapter checks. The smoke, and the adapter checks with the Java compiler, run in the integration CI of the `clafer-tools` repository, with the Java tools at the revision its submodule pointers name; browser traces, screenshots and server logs are retained there. Legacy claferIG and deployment-specific reverse proxies remain outside this check.
