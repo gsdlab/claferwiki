@@ -81,7 +81,7 @@ called only for diagrams requested on the page.
 `stack test` runs the compiler adapter checks. Setting `CLAFERC` when running
 the tests also exercises the actual Java compiler, cross-block references,
 error fragments and Graphviz rendering. The Java compiler must include the
-[version 1 presentation interface](https://github.com/gsdlab/chocosolver/blob/release-0-6-1/frontend/PRESENTATION.md).
+[version 1 presentation interface](https://github.com/gsdlab/chocosolver/blob/master/frontend/PRESENTATION.md).
 
 # Usage
 
