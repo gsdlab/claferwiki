@@ -1,3 +1,7 @@
+* claferwiki Version 0.6.2, Unreleased
+
+* For Clafer 0.6.2.
+
 * claferwiki Version 0.6.1, Dec 22, 2026
 
 * Model blocks show their escapes, `[alloy| ... |]` and `[choco| ... |]`, as written (gsdlab/claferwiki#15): `claferc --wiki` gives them as `<pre class="escape">`, which the new `.escape` rule of `static/css/clafer.css` styles. A wiki keeps its own `static/css/clafer.css` when it exists, so a deployed wiki needs the rule copied in.
