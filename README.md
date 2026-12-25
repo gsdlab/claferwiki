@@ -36,7 +36,7 @@ compiling it with GHC, so GHC and the claferwiki package must be available where
 
 * Java 21+ and `claferc` with presentation protocol version 1, built from the
   [Java Clafer tools](https://github.com/gsdlab/chocosolver/).
-* [GHC](https://www.haskell.org/downloads) v9.6.7 or v9.12.4
+* [GHC](https://www.haskell.org/downloads) v9.6.7 or v9.12.5
 * [cabal-install](https://hackage.haskell.org/package/cabal-install) >= v3.10.3 (when building with `cabal`)
 * [Git](http://git-scm.com)
 * [Gitit wiki](http://hackage.haskell.org/package/gitit) v0.16.1 with plugin support (the `plugins` flag).
