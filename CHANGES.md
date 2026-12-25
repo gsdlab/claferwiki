@@ -1,5 +1,7 @@
 * claferwiki Version 0.6.2, Unreleased
 
+* Builds with GHC 9.12.5 (Stackage lts-25.2). gitit and hoauth2, which this snapshot does not have, are extra dependencies.
+
 * For Clafer 0.6.2.
 
 * claferwiki Version 0.6.1, Dec 22, 2026

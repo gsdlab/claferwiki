@@ -25,7 +25,7 @@ jobs:
           persist-credentials: false
       - uses: haskell-actions/setup@7df09b5e8afdca4dc80ca56388e5f37089fb0701 # v2
         with:
-          ghc-version: '9.12.4'
+          ghc-version: '9.12.5'
           enable-stack: true
           stack-version: '3.11.1'
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
