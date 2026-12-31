@@ -1,3 +1,9 @@
+* claferwiki Version 0.7.0, Dec 31, 2026
+
+* Builds with GHC 9.12.5 (Stackage lts-25.3). gitit and hoauth2, which this snapshot does not have, are extra dependencies.
+
+* For Clafer 0.7.0.
+
 * claferwiki Version 0.6.1, Dec 22, 2026
 
 * Model blocks show their escapes, `[alloy| ... |]` and `[choco| ... |]`, as written (gsdlab/claferwiki#15): `claferc --wiki` gives them as `<pre class="escape">`, which the new `.escape` rule of `static/css/clafer.css` styles. A wiki keeps its own `static/css/clafer.css` when it exists, so a deployed wiki needs the rule copied in.
