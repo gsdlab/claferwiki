@@ -35,7 +35,7 @@ compiling it with GHC, so GHC and the claferwiki package must be available where
 ### Dependencies
 
 * Java 21+ and `claferc` with presentation protocol version 1, built from the
-  [Java Clafer tools](https://github.com/gsdlab/chocosolver/).
+  [Java Clafer tools](https://github.com/gsdlab/clafer-java/).
 * [GHC](https://www.haskell.org/downloads) v9.6.7 or v9.12.5
 * [cabal-install](https://hackage.haskell.org/package/cabal-install) >= v3.10.3 (when building with `cabal`)
 * [Git](http://git-scm.com)
@@ -81,7 +81,7 @@ called only for diagrams requested on the page.
 `stack test` runs the compiler adapter checks. Setting `CLAFERC` when running
 the tests also exercises the actual Java compiler, cross-block references,
 error fragments and Graphviz rendering. The Java compiler must include the
-[version 1 presentation interface](https://github.com/gsdlab/chocosolver/blob/master/frontend/PRESENTATION.md).
+[version 1 presentation interface](https://github.com/gsdlab/clafer-java/blob/master/frontend/PRESENTATION.md).
 
 # Usage
 
