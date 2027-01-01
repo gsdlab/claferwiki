@@ -24,8 +24,9 @@ If the demo is down or you encounter a bug, please email [Michal Antkiewicz](mai
 ## Contributors
 
 * [Michał Antkiewicz](https://uwaterloo.ca/wise-lab/profiles/michal-antkiewicz), Main developer. Requirements, development, architecture, testing, technology transfer.
+* [Kacper Bąk](https://kacper.me/), Developer. Migration to the Java compiler, browser tests.
 * Chris Walker, co-op student May-Aug, 2012. Developer of Clafer Wiki, HTML and GraphViz generators.
-* [Jimmy Liang](http://gsd.uwaterloo.ca/jliang), Clafer compiler support, including multi-fragment compilation, source/AST/IR traceability, parsing and compilation error reporting.
+* [Jimmy Liang](https://github.com/JLiangWaterloo), Clafer compiler support, including multi-fragment compilation, source/AST/IR traceability, parsing and compilation error reporting.
 
 ## Getting the Clafer Wiki
 
@@ -47,14 +48,14 @@ compiling it with GHC, so GHC and the claferwiki package must be available where
 ### Important: branches must correspond
 
 All related projects are following the *simultaneous release model*.
-The branch `master` contains releases, whereas the branch `develop` contains code under development.
-When building the tools, the branches should match.
-Releases from branches 'master` are guaranteed to work well together.
-Development versions from branches `develop` should work well together but this might not always be the case.
+Releases are tagged with the same version number in the repositories of all the tools, and the branch `master`
+contains the latest release and the changes made since.
+When building the tools, check out the same release tag in all the repositories, or `master` in all of them.
+The releases are guaranteed to work well together.
 
 ### Installation
 
-The plugin library is available on [Hackage](http://hackage.haskell.org/package/claferwiki-0.5.4/)
+The plugin library is available on [Hackage](https://hackage.haskell.org/package/claferwiki)
 and can be built with either `stack` or `cabal-install`:
 
 * `stack build` in a clone of this repository builds claferwiki and gitit;
