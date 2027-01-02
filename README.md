@@ -1,6 +1,6 @@
 # Claferwiki
 
-##### v0.7.0
+##### v0.7.1
 
 **Claferwiki** is a wiki system integrated with [Clafer compiler](https://github.com/gsdlab/clafer). [Clafer](http://clafer.org) is a lightweight yet powerful structural modeling language. Claferwiki allows for embedding Clafer model fragments in wiki pages and provides model authoring support including code highlighting, parse and semantic error reporting, hyperlinking from identifier use to its definition, and graphical view rendering.
 
@@ -24,8 +24,9 @@ If the demo is down or you encounter a bug, please email [Michal Antkiewicz](mai
 ## Contributors
 
 * [Michał Antkiewicz](https://uwaterloo.ca/wise-lab/profiles/michal-antkiewicz), Main developer. Requirements, development, architecture, testing, technology transfer.
+* [Kacper Bąk](https://kacper.me/), Developer. Migration to the Java compiler, browser tests.
 * Chris Walker, co-op student May-Aug, 2012. Developer of Clafer Wiki, HTML and GraphViz generators.
-* [Jimmy Liang](http://gsd.uwaterloo.ca/jliang), Clafer compiler support, including multi-fragment compilation, source/AST/IR traceability, parsing and compilation error reporting.
+* [Jimmy Liang](https://gsd.uwaterloo.ca/jliang.html), Clafer compiler support, including multi-fragment compilation, source/AST/IR traceability, parsing and compilation error reporting.
 
 ## Getting the Clafer Wiki
 
@@ -36,7 +37,7 @@ compiling it with GHC, so GHC and the claferwiki package must be available where
 
 * Java 21+ and `claferc` with presentation protocol version 1, built from the
   [Java Clafer tools](https://github.com/gsdlab/clafer-java/).
-* [GHC](https://www.haskell.org/downloads) v9.6.7 or v9.12.5
+* [GHC](https://www.haskell.org/downloads) v9.6.7, v9.8.4, or v9.12.5
 * [cabal-install](https://hackage.haskell.org/package/cabal-install) >= v3.10.3 (when building with `cabal`)
 * [Git](http://git-scm.com)
 * [Gitit wiki](http://hackage.haskell.org/package/gitit) v0.16.1 with plugin support (the `plugins` flag).
@@ -47,14 +48,14 @@ compiling it with GHC, so GHC and the claferwiki package must be available where
 ### Important: branches must correspond
 
 All related projects are following the *simultaneous release model*.
-The branch `master` contains releases, whereas the branch `develop` contains code under development.
-When building the tools, the branches should match.
-Releases from branches 'master` are guaranteed to work well together.
-Development versions from branches `develop` should work well together but this might not always be the case.
+Releases are tagged with the same version number in the repositories of all the tools, and the branch `master`
+contains the latest release and the changes made since.
+When building the tools, check out the same release tag in all the repositories, or `master` in all of them.
+The releases are guaranteed to work well together.
 
 ### Installation
 
-The plugin library is available on [Hackage](http://hackage.haskell.org/package/claferwiki-0.5.4/)
+The plugin library is available on [Hackage](https://hackage.haskell.org/package/claferwiki)
 and can be built with either `stack` or `cabal-install`:
 
 * `stack build` in a clone of this repository builds claferwiki and gitit;

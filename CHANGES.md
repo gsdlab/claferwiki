@@ -1,6 +1,12 @@
-* claferwiki, Unreleased
+* claferwiki Version 0.7.1, Unreleased
+
+* For Clafer 0.7.1.
+
+* GHC 9.8.4 is also supported: Hackage builds the package with it.
 
 * Links point to the Java tools' renamed repository, [gsdlab/clafer-java](https://github.com/gsdlab/clafer-java) (formerly gsdlab/chocosolver).
+
+* README: link to the current release on Hackage, the contributors, and release tags instead of the former branch `develop`.
 
 * claferwiki Version 0.7.0, Dec 31, 2026
 
