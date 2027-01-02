@@ -1,4 +1,6 @@
-* claferwiki, Unreleased
+* claferwiki Version 0.7.1, Unreleased
+
+* For Clafer 0.7.1.
 
 * Links point to the Java tools' renamed repository, [gsdlab/clafer-java](https://github.com/gsdlab/clafer-java) (formerly gsdlab/chocosolver).
 
