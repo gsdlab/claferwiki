@@ -26,7 +26,7 @@ If the demo is down or you encounter a bug, please email [Michal Antkiewicz](mai
 * [Michał Antkiewicz](https://uwaterloo.ca/wise-lab/profiles/michal-antkiewicz), Main developer. Requirements, development, architecture, testing, technology transfer.
 * [Kacper Bąk](https://kacper.me/), Developer. Migration to the Java compiler, browser tests.
 * Chris Walker, co-op student May-Aug, 2012. Developer of Clafer Wiki, HTML and GraphViz generators.
-* [Jimmy Liang](https://github.com/JLiangWaterloo), Clafer compiler support, including multi-fragment compilation, source/AST/IR traceability, parsing and compilation error reporting.
+* [Jimmy Liang](https://gsd.uwaterloo.ca/jliang.html), Clafer compiler support, including multi-fragment compilation, source/AST/IR traceability, parsing and compilation error reporting.
 
 ## Getting the Clafer Wiki
 
