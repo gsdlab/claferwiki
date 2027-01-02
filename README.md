@@ -48,9 +48,9 @@ compiling it with GHC, so GHC and the claferwiki package must be available where
 ### Important: branches must correspond
 
 All related projects are following the *simultaneous release model*.
-Releases are tagged with the same version number in the repositories of all the tools, and the branch `master`
+Releases are tagged with the same version number in the repositories of all the tools, and the branch `main`
 contains the latest release and the changes made since.
-When building the tools, check out the same release tag in all the repositories, or `master` in all of them.
+When building the tools, check out the same release tag in all the repositories, or `main` in all of them.
 The releases are guaranteed to work well together.
 
 ### Installation
@@ -82,7 +82,7 @@ called only for diagrams requested on the page.
 `stack test` runs the compiler adapter checks. Setting `CLAFERC` when running
 the tests also exercises the actual Java compiler, cross-block references,
 error fragments and Graphviz rendering. The Java compiler must include the
-[version 1 presentation interface](https://github.com/gsdlab/clafer-java/blob/master/frontend/PRESENTATION.md).
+[version 1 presentation interface](https://github.com/gsdlab/clafer-java/blob/main/frontend/PRESENTATION.md).
 
 # Usage
 
@@ -91,11 +91,11 @@ The wiki data is a git repository; see the `repository-path:` option in `gitit.c
 
 ## Features
 
-<a href="https://raw.github.com/gsdlab/claferwiki/master/spec/telematics-screenshot-1.png">
-<img src="https://raw.github.com/gsdlab/claferwiki/master/spec/telematics-screenshot-1.png" width="30%" alt="Telematics Example, Module Overview">
+<a href="https://raw.github.com/gsdlab/claferwiki/main/spec/telematics-screenshot-1.png">
+<img src="https://raw.github.com/gsdlab/claferwiki/main/spec/telematics-screenshot-1.png" width="30%" alt="Telematics Example, Module Overview">
 </a>
-<a href="https://raw.github.com/gsdlab/claferwiki/master/spec/telematics-screenshot-2.png">
-<img src="https://raw.github.com/gsdlab/claferwiki/master/spec/telematics-screenshot-2.png" width="30%" alt="Telematics Example, Module Details" >
+<a href="https://raw.github.com/gsdlab/claferwiki/main/spec/telematics-screenshot-2.png">
+<img src="https://raw.github.com/gsdlab/claferwiki/main/spec/telematics-screenshot-2.png" width="30%" alt="Telematics Example, Module Details" >
 </a>
 
 * syntax coloring for Clafer models
